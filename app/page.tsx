@@ -13,22 +13,26 @@ const whatsappLink =
   "https://wa.me/5511939478819?text=Oi!%20Quero%20falar%20sobre%20minha%20experi%C3%AAncia%20na%20You%20Smile%20Fight.";
 
 const ratings = [
-  { value: 1, emoji: "😞", label: "Ruim" },
-  { value: 2, emoji: "😐", label: "Regular" },
-  { value: 3, emoji: "🙂", label: "Boa" },
-  { value: 4, emoji: "😊", label: "Muito boa" },
-  { value: 5, emoji: "🤩", label: "Excelente" },
+  { value: 1, label: "Ruim" },
+  { value: 2, label: "Regular" },
+  { value: 3, label: "Boa" },
+  { value: 4, label: "Muito boa" },
+  { value: 5, label: "Excelente" },
 ];
 
 const returnOptions = [
-  { value: "yes", emoji: "", title: "Com certeza", subtitle: "Volto sim" },
-  { value: "maybe", emoji: "", title: "Talvez", subtitle: "Depende" },
-  { value: "no", emoji: "", title: "Não", subtitle: "Não pretendo" },
+  { value: "yes", title: "Com certeza", subtitle: "Volto sim" },
+  { value: "maybe", title: "Talvez", subtitle: "Depende" },
+  { value: "no", title: "Não", subtitle: "Não pretendo" },
 ];
 
 type Step = "rating" | "details" | "return" | "good" | "bad";
 
-function RatingButtons({
+function getLabel(value: number | null) {
+  return ratings.find((item) => item.value === value)?.label;
+}
+
+function StarRating({
   selected,
   onSelect,
 }: {
@@ -36,18 +40,23 @@ function RatingButtons({
   onSelect: (value: number) => void;
 }) {
   return (
-    <div className="mt-5 flex justify-between gap-2">
-      {ratings.map((item) => (
+    <div className="mt-4 flex justify-center gap-1 sm:gap-2">
+      {[1, 2, 3, 4, 5].map((value) => (
         <button
-          key={item.value}
-          onClick={() => onSelect(item.value)}
-          className={`h-14 w-14 rounded-2xl border text-2xl transition hover:scale-105 ${
-            selected === item.value
-              ? "border-[#F5C542] bg-[#2A2108] shadow-[0_0_20px_rgba(245,197,66,0.25)]"
-              : "border-[#2A2A2A] bg-[#050505]"
-          }`}
+          key={value}
+          onClick={() => onSelect(value)}
+          className="text-4xl sm:text-5xl transition hover:scale-110"
+          aria-label={`${value} estrelas`}
         >
-          {item.emoji}
+          <span
+            className={
+              selected && value <= selected
+                ? "text-[#F5C542]"
+                : "text-[#333333]"
+            }
+          >
+            ★
+          </span>
         </button>
       ))}
     </div>
@@ -59,13 +68,11 @@ export default function FeedbackPage() {
   const hasSubmitted = useRef(false);
 
   const [generalRating, setGeneralRating] = useState<number | null>(null);
-  const [trainingRating, setTrainingRating] = useState<number | null>(null);
-  const [teacherRating, setTeacherRating] = useState<number | null>(null);
+  const [trainingTeacherRating, setTrainingTeacherRating] =
+    useState<number | null>(null);
+  const [receptionRating, setReceptionRating] = useState<number | null>(null);
+  const [cleaningRating, setCleaningRating] = useState<number | null>(null);
   const [returnAnswer, setReturnAnswer] = useState<string | null>(null);
-
-  function getLabel(value: number | null) {
-    return ratings.find((item) => item.value === value)?.label;
-  }
 
   function handleFirstContinue() {
     if (!generalRating) return;
@@ -73,75 +80,82 @@ export default function FeedbackPage() {
   }
 
   function handleDetailsContinue() {
-    if (!trainingRating || !teacherRating) return;
+    if (!trainingTeacherRating || !receptionRating || !cleaningRating) return;
     setStep("return");
   }
 
-async function handleFinish() {
-  if (
-    hasSubmitted.current ||
-    !returnAnswer ||
-    !generalRating ||
-    !trainingRating ||
-    !teacherRating
-  )
-    return;
+  async function handleFinish() {
+    if (
+      hasSubmitted.current ||
+      !returnAnswer ||
+      !generalRating ||
+      !trainingTeacherRating ||
+      !receptionRating ||
+      !cleaningRating
+    )
+      return;
 
-  hasSubmitted.current = true;
+    hasSubmitted.current = true;
 
-  await fetch(GOOGLE_SCRIPT_URL, {
-    method: "POST",
-    mode: "no-cors",
-    body: JSON.stringify({
-      generalRating,
-      trainingRating,
-      teacherRating,
-      returnAnswer,
-    }),
-  });
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      body: JSON.stringify({
+        generalRating,
+        trainingTeacherRating,
+        receptionRating,
+        cleaningRating,
+        returnAnswer,
+      }),
+    });
 
-  const average = (generalRating + trainingRating + teacherRating) / 3;
+    const average =
+      (generalRating +
+        trainingTeacherRating +
+        receptionRating +
+        cleaningRating) /
+      4;
 
-  if (average >= 4 && returnAnswer !== "no") {
-    setStep("good");
-  } else {
-    setStep("bad");
+    if (average >= 4 && returnAnswer !== "no") {
+      setStep("good");
+    } else {
+      setStep("bad");
+    }
   }
-}
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white flex items-center justify-center px-5 py-10">
+    <main className="min-h-screen bg-[#050505] text-white flex items-center justify-center px-4 py-8 sm:px-6">
       <section className="w-full max-w-md text-center">
-        <div className="mb-8">
-          <h1 className="text-4xl font-black tracking-wide">
+        <div className="mb-7 sm:mb-8">
+          <h1 className="text-3xl sm:text-4xl font-black tracking-wide">
             YOU SMILE FIGHT
           </h1>
-          <p className="mt-2 text-sm tracking-[0.45em] text-[#F5C542]">
+          <p className="mt-2 text-xs sm:text-sm tracking-[0.35em] sm:tracking-[0.45em] text-[#F5C542]">
             SWEAT • SMILE • REPEAT
           </p>
         </div>
 
         {step === "rating" && (
-          <div className="rounded-3xl border border-[#2A2A2A] bg-[#111111] p-7 shadow-2xl">
+          <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-6 sm:p-8 shadow-2xl">
             <div className="mb-6 flex justify-center">
               <Image
                 src="/logo.png"
                 alt="You Smile Fight"
                 width={95}
                 height={95}
-                className="rounded-full"
+                className="rounded-full shadow-[0_0_30px_rgba(245,197,66,0.12)]"
               />
             </div>
 
-            <h2 className="text-3xl font-extrabold leading-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">
               Como foi sua experiência hoje?
             </h2>
 
-            <p className="mt-3 text-sm text-[#A0A0A0]">
+            <p className="mt-4 text-base sm:text-lg text-[#CFCFCF]">
               Sua opinião ajuda a You Smile Fight a evoluir.
             </p>
 
-            <RatingButtons
+            <StarRating
               selected={generalRating}
               onSelect={setGeneralRating}
             />
@@ -163,45 +177,62 @@ async function handleFinish() {
         )}
 
         {step === "details" && (
-          <div className="rounded-3xl border border-[#2A2A2A] bg-[#111111] p-7 shadow-2xl">
-            <h2 className="text-3xl font-extrabold leading-tight">
-              Mais 2 perguntas rápidas
+          <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-6 sm:p-8 shadow-2xl">
+            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">
+              Mais 3 perguntas rápidas
             </h2>
 
-            <p className="mt-3 text-sm text-[#A0A0A0]">
+            <p className="mt-4 text-xl font-semibold text-[#CFCFCF]">
               Como você avalia cada ponto?
             </p>
 
-            <div className="mt-8">
-              <h3 className="text-xl font-extrabold text-[#F5C542]">
-                 Treino
+            <div className="mt-8 rounded-3xl border border-[#242424] bg-[#0A0A0A] p-5">
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#F5C542]">
+                Treino e Professor
               </h3>
 
-              <RatingButtons
-                selected={trainingRating}
-                onSelect={setTrainingRating}
+              <StarRating
+                selected={trainingTeacherRating}
+                onSelect={setTrainingTeacherRating}
               />
 
-              {trainingRating && (
-                <p className="mt-3 font-bold text-[#F5C542]">
-                  {getLabel(trainingRating)}
+              {trainingTeacherRating && (
+                <p className="mt-2 font-bold text-[#F5C542]">
+                  {getLabel(trainingTeacherRating)}
                 </p>
               )}
             </div>
 
-            <div className="mt-8">
-              <h3 className="text-xl font-extrabold text-[#F5C542]">
-                 Professor(a)
+            <div className="mt-5 rounded-3xl border border-[#242424] bg-[#0A0A0A] p-5">
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#F5C542]">
+                Recepção e Atendimento
               </h3>
 
-              <RatingButtons
-                selected={teacherRating}
-                onSelect={setTeacherRating}
+              <StarRating
+                selected={receptionRating}
+                onSelect={setReceptionRating}
               />
 
-              {teacherRating && (
-                <p className="mt-3 font-bold text-[#F5C542]">
-                  {getLabel(teacherRating)}
+              {receptionRating && (
+                <p className="mt-2 font-bold text-[#F5C542]">
+                  {getLabel(receptionRating)}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-5 rounded-3xl border border-[#242424] bg-[#0A0A0A] p-5">
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#F5C542]">
+                Limpeza
+              </h3>
+
+              <StarRating
+                selected={cleaningRating}
+                onSelect={setCleaningRating}
+              />
+
+              {cleaningRating && (
+                <p className="mt-2 font-bold text-[#F5C542]">
+                  {getLabel(cleaningRating)}
                 </p>
               )}
             </div>
@@ -216,7 +247,9 @@ async function handleFinish() {
 
               <button
                 onClick={handleDetailsContinue}
-                disabled={!trainingRating || !teacherRating}
+                disabled={
+                  !trainingTeacherRating || !receptionRating || !cleaningRating
+                }
                 className="rounded-2xl bg-[#F5C542] py-4 text-lg font-extrabold text-black transition hover:bg-[#FFD95A] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Continuar
@@ -226,12 +259,12 @@ async function handleFinish() {
         )}
 
         {step === "return" && (
-          <div className="rounded-3xl border border-[#2A2A2A] bg-[#111111] p-7 shadow-2xl">
-            <h2 className="text-3xl font-extrabold leading-tight text-[#F5C542]">
+          <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-6 sm:p-8 shadow-2xl">
+            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight text-[#F5C542]">
               Você voltaria à You Smile Fight?
             </h2>
 
-            <p className="mt-3 text-sm text-[#A0A0A0]">
+            <p className="mt-4 text-lg text-[#CFCFCF]">
               Última pergunta — promessa.
             </p>
 
@@ -240,21 +273,17 @@ async function handleFinish() {
                 <button
                   key={option.value}
                   onClick={() => setReturnAnswer(option.value)}
-                  className={`flex w-full items-center gap-5 rounded-2xl border p-5 text-left transition hover:scale-[1.01] ${
+                  className={`w-full rounded-2xl border p-5 text-left transition hover:scale-[1.01] ${
                     returnAnswer === option.value
                       ? "border-[#F5C542] bg-[#2A2108] shadow-[0_0_20px_rgba(245,197,66,0.2)]"
                       : "border-[#2A2A2A] bg-[#050505]"
                   }`}
                 >
-                  <span className="text-4xl">{option.emoji}</span>
-
-                  <span>
-                    <span className="block text-xl font-extrabold">
-                      {option.title}
-                    </span>
-                    <span className="block text-sm text-[#A0A0A0]">
-                      {option.subtitle}
-                    </span>
+                  <span className="block text-xl font-extrabold">
+                    {option.title}
+                  </span>
+                  <span className="block text-sm text-[#A0A0A0]">
+                    {option.subtitle}
                   </span>
                 </button>
               ))}
@@ -280,7 +309,7 @@ async function handleFinish() {
         )}
 
         {step === "good" && (
-          <div className="rounded-3xl border border-[#2A2A2A] bg-[#111111] p-8 shadow-2xl">
+          <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-8 shadow-2xl">
             <div className="mb-6 flex justify-center">
               <Image
                 src="/logo.png"
@@ -303,10 +332,8 @@ async function handleFinish() {
               target="_blank"
               className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#F5C542] px-6 py-4 text-lg font-extrabold text-black transition hover:bg-[#FFD95A]"
             >
-              ⭐ Avaliar no Google ↗
+              ★ Avaliar no Google ↗
             </a>
-
-            
 
             <button
               onClick={() => setStep("rating")}
@@ -318,10 +345,10 @@ async function handleFinish() {
         )}
 
         {step === "bad" && (
-          <div className="rounded-3xl border border-[#2A2A2A] bg-[#111111] p-8 shadow-2xl">
-            <div className="mb-5 text-5xl">💬</div>
-
-            <h2 className="text-3xl font-extrabold">Queremos melhorar</h2>
+          <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-8 shadow-2xl">
+            <h2 className="text-3xl font-extrabold text-[#F5C542]">
+              Queremos melhorar
+            </h2>
 
             <p className="mt-5 text-lg leading-relaxed text-[#A0A0A0]">
               Sentimos muito que sua experiência não tenha sido perfeita. Conta
