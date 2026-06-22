@@ -178,7 +178,7 @@ export default function FeedbackPage() {
 
         {step === "details" && (
           <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-6 sm:p-8 shadow-2xl">
-            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
               Mais 3 perguntas rápidas
             </h2>
 
@@ -260,7 +260,7 @@ export default function FeedbackPage() {
 
         {step === "return" && (
           <div className="rounded-[2rem] border border-[#2A2A2A] bg-[#111111] p-6 sm:p-8 shadow-2xl">
-            <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight text-[#F5C542]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-[#F5C542]">
               Você voltaria à You Smile Fight?
             </h2>
 
